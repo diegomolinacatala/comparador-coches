@@ -11,27 +11,13 @@ URL_LISTADO = DOMINIO + "/coches-segunda-mano/coches-ocasion.htm"
 
 
 def url_pagina(numero):
-    """Devuelve la URL de la página 'numero' del listado."""
     if numero == 1:
         return URL_LISTADO
     return URL_LISTADO + "?page=" + str(numero)
 
 
-def enlaces_de_pagina(soup):
-    """Devuelve un diccionario {visibleId: enlace a la ficha} con los enlaces del HTML."""
-    enlaces = {}
-    for a in soup.find_all("a"):
-        href = a.get("href")
-        if href is not None and "?id=" in href:
-            id_coche = href.split("?id=")[1]
-            if href.startswith("/"):
-                href = DOMINIO + href
-            enlaces[id_coche] = href
-    return enlaces
-
-
 def coches_de_pagina(html):
-    """Devuelve la lista de coches de una página, añadiendo a cada uno el enlace a su ficha."""
+    'Devuelve la lista de coches de una página'
     soup = BeautifulSoup(html, "html.parser")
     script = soup.find("script", id="__NEXT_DATA__")
     if script is None:
@@ -44,15 +30,32 @@ def coches_de_pagina(html):
     return coches
 
 
+def enlaces_de_pagina(soup):
+    'Devuelve un diccionario {visibleId: enlace a la ficha} con los enlaces del HTML.'
+    enlaces = {}
+    for a in soup.find_all("a"):
+        href = a.get("href")
+        if href is not None and "?id=" in href:
+            id_coche = href.split("?id=")[1]
+            if href.startswith("/"):
+                href = DOMINIO + href
+            enlaces[id_coche] = href
+    return enlaces
+
+
+
 def convertir(coche):
-    """Pasa un coche de coches.com al formato común."""
+    'Convierte un coche de coches.com al formato común que hemos elegido en todas.'
     año = None
     if coche.get("registration") and coche["registration"].get("year"):
-        año = int(coche["registration"]["year"])  # viene como texto: "2022"
+        año = int(coche["registration"]["year"])  # IMPORTANTE ACORDARME: el año viene como texto
 
-    tipo_vendedor = "profesional"
-    if coche.get("dealer") and coche["dealer"].get("type") == "INDIVIDUAL":
-        tipo_vendedor = "particular"
+    tipo_vendedor = "desconocido"
+    if coche.get("dealer"):
+        if coche["dealer"].get("type") == "INDIVIDUAL":
+            tipo_vendedor = "particular"
+        else:
+            tipo_vendedor = "profesional"
 
     provincia = None
     if coche.get("currentProvince"):
@@ -76,8 +79,7 @@ def convertir(coche):
 
 
 def extraer(max_paginas=1):
-    """Descarga las primeras 'max_paginas' páginas y devuelve la lista de anuncios
-    (solo coches de ocasión, sin km 0)."""
+    'Descarga las primeras (max_paginas) páginas y devuelve una lista en la que cada diccionario es un anuncio de un coche'
     anuncios = []
     ids_vistos = set()
     for numero in range(1, max_paginas + 1):

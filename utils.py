@@ -1,21 +1,18 @@
-"""
-Funciones que comparten los cuatro extractores: descargar páginas, guardar JSON y pasar combustible y cambio al vocabulario común.
-"""
+'FUNCIONES QUE SE USAN EN LOS CUATRO EXTRACTORES'
 
 import json
 import time
 
 import requests
 
-# Cabecera de navegador y pausa entre peticiones para no sobrecargar las webs.
+
 CABECERAS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ""(KHTML, like Gecko) Chrome/130.0 Safari/537.36",}
 ESPERA = 3
-# coches.com a veces no acepta la conexión a la primera (pasa unos 20 s sin responder y al siguiente intento contesta en 1 s): se reintenta hasta 3 veces.
 REINTENTOS = 3
+#Reintentos es para cochescom que a veces tarda mucho y se queda colgando y otras responde en un segundo. 
 
 
 def descargar(url):
-    """Descarga una página (esperando ESPERA segundos antes) y devuelve su texto."""
     for intento in range(1, REINTENTOS + 1):
         time.sleep(ESPERA)
         try:
