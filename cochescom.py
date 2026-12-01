@@ -77,7 +77,7 @@ def convertir(coche):
 
 def extraer(max_paginas=1):
     """Descarga las primeras 'max_paginas' páginas y devuelve la lista de anuncios
-    (solo coches de ocasión, sin km 0 ni seminuevos)."""
+    (solo coches de ocasión, sin km 0)."""
     anuncios = []
     ids_vistos = set()
     for numero in range(1, max_paginas + 1):

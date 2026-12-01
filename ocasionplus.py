@@ -19,8 +19,9 @@ def url_pagina(numero):
 
 def coches_de_pagina(html):
     """Devuelve la lista de coches (diccionarios del JSON) de una página,
-    añadiendo a cada uno la ubicación que aparece en su tarjeta."""
+    añadiendo a cada uno la ubicación que aparece en su tarjeta y si es nuevo."""
     soup = BeautifulSoup(html, "html.parser")
+    nuevos = rutas_nuevos(soup)
     coches = []
     for script in soup.find_all("script", type="application/ld+json"):
         datos = json.loads(script.string)
@@ -28,8 +29,24 @@ def coches_de_pagina(html):
             for coche in datos["itemListElement"]:
                 if coche.get("@type") == "Vehicle":
                     coche["ubicacion"] = buscar_ubicacion(soup, coche)
+                    ruta = coche["offers"]["url"].replace(DOMINIO, "")
+                    coche["es_nuevo"] = ruta in nuevos
                     coches.append(coche)
     return coches
+
+
+def rutas_nuevos(soup):
+    """Devuelve las rutas de los coches que la web marca como nuevos o km 0.
+
+    El listado de segunda mano mezcla algunos coches «¡A estrenar!» (con 9 o
+    10 km): en el JSON salen como usados, pero el enlace de su tarjeta acaba
+    en "?condition=new". Quitamos ese final para quedarnos con la ruta."""
+    rutas = []
+    for a in soup.find_all("a"):
+        href = a.get("href")
+        if href is not None and "condition=new" in href:
+            rutas.append(href.split("?")[0])
+    return rutas
 
 
 def buscar_ubicacion(soup, coche):
@@ -84,7 +101,8 @@ def convertir(coche):
 
 
 def extraer(max_paginas=1):
-    """Descarga las primeras 'max_paginas' páginas y devuelve la lista de anuncios."""
+    """Descarga las primeras 'max_paginas' páginas y devuelve la lista de anuncios
+    (solo coches de segunda mano, sin nuevos ni km 0)."""
     anuncios = []
     ids_vistos = set()
     for numero in range(1, max_paginas + 1):
@@ -92,6 +110,8 @@ def extraer(max_paginas=1):
         coches = coches_de_pagina(html)
         print("  Página", numero, ":", len(coches), "coches")
         for coche in coches:
+            if coche["es_nuevo"]:
+                continue
             anuncio = convertir(coche)
             if anuncio["id_anuncio"] not in ids_vistos:
                 ids_vistos.add(anuncio["id_anuncio"])
