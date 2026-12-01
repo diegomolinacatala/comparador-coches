@@ -34,6 +34,22 @@ def guardar_json(datos, ruta):
         json.dump(datos, archivo, ensure_ascii=False, indent=2)
 
 
+def recibir_mensaje(socket_conexion):
+    """Lee un mensaje entero de un socket TCP (lo usan el servidor y el cliente).
+
+    Un recv() lee como máximo 4096 bytes, y el catálogo ocupa mucho más, así que
+    llega en varios trozos. Seguimos leyendo hasta que llega el \\r\\n que marca
+    el final del mensaje (o hasta que el otro lado cierra la conexión).
+    """
+    recibido = b""
+    while not recibido.endswith(b"\r\n"):
+        trozo = socket_conexion.recv(4096)
+        if len(trozo) == 0:
+            break
+        recibido = recibido + trozo
+    return recibido.decode().rstrip("\r\n")
+
+
 def sin_tildes(texto):
     """Pasa a minúsculas y quita las tildes: 'Híbrido Enchufable' -> 'hibrido enchufable'."""
     texto = texto.lower()

@@ -24,14 +24,13 @@ El comparador cubre **toda España**: Flexicar y OcasionPlus tienen coches de Va
 1. Propuesta inicial — entregada.
 2. Propuesta en firme y viabilidad de las fuentes — entregada (`Entregable_2.docx`). CochesOk se descartó (Cloudflare, 403 en todo) y se cambió por coches.com.
 3. Proyecto hasta el web scraping (22/11/2026) — hecha (`Entregable_3.docx`): extractores, limpieza, buscador y menú.
-4. **Proyecto con modelo cliente/servidor (6/12/2026)** — en curso. Ya están hechos `servidor.py` y `cliente.py` (versión básica + mejoras 1 y 2).
+4. **Proyecto con modelo cliente/servidor (6/12/2026)** — en curso. `servidor.py` y `cliente.py` ya funcionan con **sockets TCP** (la primera versión con Flask se cambió porque la rúbrica exige sockets). Hechas las mejoras 1 (aviso si no conecta), 2 (`ERROR` si los datos están mal), 3 (el servidor solo guarda anuncios que pasan `validar_anuncio()` y, si no llega ninguno válido, mantiene el catálogo anterior) y 4 (opción 4 del cliente: descarga, limpia y envía todo seguido).
+
+Rúbrica de la entrega 4 (−10 cada una si falla): **PDF** (el Entregable 3 se entregó en .docx por error), nombres y apellidos, índices de secciones y de tablas/figuras, sección de IA (qué hizo y con qué modelo), **uso de sockets** y código en un repositorio público. Puntúan: descripción del proyecto con el flujo de datos y **cómo se ha implementado la comunicación por sockets** (5), que todo funcione como un único proyecto con los módulos conectados (4) y las transparencias subidas a PoliformaT (1).
 
 Pendiente para la entrega 4:
-- **Mejora 3:** que el servidor no sustituya el catálogo si llega un envío sin ningún anuncio válido.
-- **Mejora 4:** una opción del cliente que descargue, limpie y envíe los datos seguidos.
 - Probar cliente y servidor en dos ordenadores de la misma red (la wifi de la universidad puede bloquearlo: usar los datos del móvil).
-- Opcional: una página web sencilla servida por el mismo Flask.
-- Memoria final y presentación (con capturas del cliente y el servidor funcionando a la vez).
+- Memoria final en **PDF** (con un apartado sobre los sockets) y transparencias subidas a PoliformaT, con capturas del cliente y el servidor funcionando a la vez.
 
 ## Archivos
 
@@ -39,15 +38,15 @@ Pendiente para la entrega 4:
 |---|---|
 | `flexicar.py`, `ocasionplus.py`, `autohero_api.py`, `cochescom.py` | Extractores. Misma estructura: `extraer(max_paginas)`, `coches_de_pagina()` (`pedir_pagina()` en AutoHero) y `convertir()` |
 | `esquema.py` | Formato común: `crear_anuncio()` (14 campos, siempre en el mismo orden) y `validar_anuncio()` (devuelve la lista de problemas; `[]` si está bien) |
-| `utils.py` | `descargar()` (User-Agent, 3 s de pausa, hasta 3 intentos), `guardar_json()`, `normalizar_combustible()` y `normalizar_cambio()` |
+| `utils.py` | `descargar()` (User-Agent, 3 s de pausa, hasta 3 intentos), `guardar_json()`, `recibir_mensaje()` (lee un mensaje entero de un socket, en trozos de 4096 bytes hasta el `\r\n`), `normalizar_combustible()` y `normalizar_cambio()` |
 | `recoger.py` | Ejecuta los cuatro extractores con `PAGINAS_POR_WEB` (ahora 10) y guarda `datos/<web>.json` |
 | `limpieza.py` | Unifica marcas, modelos, versiones y provincias, quita datos imposibles y repetidos y guarda `datos/catalogo.json` |
 | `buscador.py` | Pide los filtros, busca, ofrece alternativas y muestra los coches de 10 en 10 (pregunta Sí/No) |
 | `comparador.py` | Programa en local con menú: 1 descargar, 2 limpiar, 3 buscar, 4 comparar. Sirve para **preparar los datos** |
-| `servidor.py` | Servidor Flask (puerto 8080): `GET /estado`, `POST /catalogo`, `POST /buscar`, `POST /comparar`. Guarda el catálogo en `datos/catalogo_servidor.json` y responde con código 400 si los datos que recibe están mal |
-| `cliente.py` | Menú que habla con el servidor por HTTP y JSON: 1 enviar el catálogo, 2 buscar, 3 comparar. Avisa si no puede conectar o si el servidor rechaza la petición |
+| `servidor.py` | Servidor con sockets TCP (puerto 10000), como en la Práctica 8: `setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)` (para poder reiniciarlo sin esperar al TIME_WAIT), `bind`, `listen` y un bucle con `accept`, `recibir_mensaje`, `sendall` y `close`. `responder()` reparte la petición según la orden. Si un cliente se desconecta a mitad, un `try/except OSError` en el bucle avisa y el servidor sigue funcionando. Solo guarda los anuncios que pasan `validar_anuncio()` (si no llega ninguno válido, mantiene el anterior). Guarda el catálogo en `datos/catalogo_servidor.json` y lo recupera al arrancar |
+| `cliente.py` | Menú que habla con el servidor por sockets TCP: 1 enviar el catálogo, 2 buscar, 3 comparar, 4 descargar + limpiar + enviar (comprueba antes con `ESTADO` que el servidor responde). `enviar_peticion()` abre una conexión por petición (`connect`, `sendall`, `recibir_mensaje`, `close`, con `settimeout(10)`). Avisa si no puede conectar (`OSError`) o si el servidor responde `ERROR` |
 | `ver_datos.py` | Comprobación: muestra el primer anuncio de cada JSON de `datos/` |
-| `requirements.txt` | requests, beautifulsoup4, lxml (para el sitemap XML de Flexicar) y flask |
+| `requirements.txt` | requests, beautifulsoup4 y lxml (para el sitemap XML de Flexicar). Los sockets vienen con Python |
 | `datos/` | Un JSON por web (se suben a GitHub). `catalogo.json` y `catalogo_servidor.json` se generan y no se suben |
 | `.github/workflows/tests.yml` | En cada push, GitHub instala las librerías y comprueba que ningún `.py` tiene errores de sintaxis |
 
@@ -55,6 +54,16 @@ Cómo se usa:
 1. `pip install -r requirements.txt`
 2. `python comparador.py` → opción 1 (descargar, unos 3 minutos) y opción 2 (limpiar).
 3. Terminal 1: `python servidor.py`. Terminal 2: `python cliente.py` → Enter en la IP (o la IP del ordenador del servidor) → opción 1 para enviar el catálogo y luego buscar o comparar.
+
+Protocolo entre cliente y servidor (texto terminado en `\r\n`, como `ENVIAR;destino;mensaje` en la Práctica 8; los datos van en JSON):
+
+| Petición | Respuesta |
+|---|---|
+| `ESTADO` | `OK;{"anuncios": N}` |
+| `CATALOGO;[anuncios]` | `OK;{"guardados": N, "descartados": M}` (o `ERROR` si no hay ninguno válido) |
+| `BUSCAR;{filtros}` (los 8 filtros, `null` si están vacíos) | `OK;{"resultados": [...], "alternativas": [...]}` |
+| `COMPARAR;{"marca": ..., "modelo": ...}` | `OK;[{"web", "coches", "mas_barato", "precio_medio"}, ...]` |
+| Orden desconocida o datos incorrectos | `ERROR;motivo` |
 
 Campos del formato común: `fuente, id_anuncio, url, marca, modelo, version, año, km, combustible, cambio, precio_contado, provincia, tipo_vendedor, fecha_recogida`. El campo del año se llama **`año`** (con ñ) en todo el proyecto, también en los JSON y en el filtro `año_minimo`. Siempre el **precio al contado**, nunca el financiado ni la cuota. Si falta un dato se deja vacío, no se inventa. No se guardan datos personales de los vendedores.
 
@@ -105,7 +114,7 @@ Reglas para Claude:
 
 ## Reglas para el código
 
-- **Solo lo visto en clase**: `requests` (GET y POST) con cabeceras, HTML, JSON, XML, BeautifulSoup (`find`, `find_all`, `get`, `get_text`), Flask como en la Práctica 5, el filtrado de datos del Tema 3 y Python básico. Nada de Selenium, Scrapy, expresiones regulares, selectores CSS ni `sort(key=...)`. Si algo no se puede hacer sin salirse de lo dado, **avisar antes**.
+- **Solo lo visto en clase**: `requests` (GET y POST) con cabeceras, HTML, JSON, XML, BeautifulSoup (`find`, `find_all`, `get`, `get_text`), sockets con `from socket import *` como en las Prácticas 7 (UDP) y 8 (TCP), el filtrado de datos del Tema 3 y Python básico. Nada de Selenium, Scrapy, expresiones regulares, selectores CSS ni `sort(key=...)`. Si algo no se puede hacer sin salirse de lo dado, **avisar antes**. Ya usamos cuatro cosas que no salen en las prácticas porque hacían falta: `sendall()` (con `send()` el catálogo no llegaba entero), el bucle de `recibir_mensaje()`, `except OSError` en el cliente y `SO_REUSEADDR` en el servidor (sin él, al reiniciarlo había que esperar unos 15 s).
 - Código **sencillo y comentado en español**: lo tenemos que entender y defender delante del profesor.
 - Antes de simplificar o cambiar algo, comprobar que el resultado es **exactamente el mismo** que antes.
 - Respetar el `robots.txt` de cada web y mantener la pausa entre peticiones.

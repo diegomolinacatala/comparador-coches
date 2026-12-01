@@ -1,28 +1,37 @@
-# Cliente del comparador de coches
-# Muestra el menú al usuario y se comunica con el servidor con peticiones POST
-# y los datos en formato JSON (como en las Prácticas 4 y 5).
-#
-# Uso:  python cliente.py   (con el servidor encendido: python servidor.py)
-
 import json
-
-import requests
+from socket import *
 
 import buscador
+import limpieza
+import recoger
+from utils import recibir_mensaje
 
-cabeceras = {"Content-Type": "application/json"}
+PUERTO = 10000
 
 
-def respuesta_correcta(respuesta):
-    # Mira el código de la respuesta del servidor (Tema 2.1):
-    # 200 = todo bien, 400 = le hemos enviado datos incorrectos, otro = error del servidor
-    if respuesta.status_code == 200:
-        return True
-    if respuesta.status_code == 400:
-        print("\nEl servidor ha rechazado la petición:", respuesta.json()["error"])
+def enviar_peticion(servidor, orden, datos=None):
+    # Monta la petición (ORDEN;datos en JSON), la envía y devuelve los datos de
+    # la respuesta. Si el servidor contesta con un ERROR, lo muestra y devuelve None
+    peticion = orden
+    if datos is not None:
+        peticion = orden + ";" + json.dumps(datos)
+
+    socket_cliente = socket(AF_INET, SOCK_STREAM)
+    socket_cliente.settimeout(10)    # si en 10 s no hay respuesta, damos error
+    socket_cliente.connect((servidor, PUERTO))
+    # sendall (y no send) para que se envíe todo aunque el mensaje sea muy grande
+    socket_cliente.sendall((peticion + "\r\n").encode())
+    respuesta = recibir_mensaje(socket_cliente)
+    socket_cliente.close()
+
+    partes = respuesta.split(";", 1)
+    if partes[0] == "OK":
+        return json.loads(partes[1])
+    if partes[0] == "ERROR":
+        print("\nEl servidor ha rechazado la petición:", partes[1])
     else:
-        print("\nHa habido un error en el servidor (código", respuesta.status_code, ")")
-    return False
+        print("\nEl servidor ha enviado una respuesta que no se entiende")
+    return None
 
 
 def enviar_catalogo(servidor):
@@ -32,23 +41,23 @@ def enviar_catalogo(servidor):
     except FileNotFoundError:
         print("\nPrimero crea el catálogo con la opción 2 de comparador.py")
         return
-    respuesta = requests.post(servidor + "/catalogo", headers=cabeceras, data=json.dumps(catalogo))
-    if not respuesta_correcta(respuesta):
+    datos = enviar_peticion(servidor, "CATALOGO", catalogo)
+    if datos is None:
         return
-    datos = respuesta.json()
-    print("El servidor ha guardado", datos["guardados"], "anuncios")
+    print("El servidor ha guardado", datos["guardados"], "anuncios (" + str(datos["descartados"]) + " descartados)")
 
 
 def buscar_coches(servidor):
-    # Primero preguntamos al servidor cuántos coches tiene (petición GET)
-    respuesta = requests.get(servidor + "/estado")
-    print("Catálogo cargado:", respuesta.json()["anuncios"], "coches")
+    # Primero preguntamos al servidor cuántos coches tiene
+    datos = enviar_peticion(servidor, "ESTADO")
+    if datos is None:
+        return
+    print("Catálogo cargado:", datos["anuncios"], "coches")
 
     filtros = buscador.pedir_filtros()
-    respuesta = requests.post(servidor + "/buscar", headers=cabeceras, data=json.dumps(filtros))
-    if not respuesta_correcta(respuesta):
+    datos = enviar_peticion(servidor, "BUSCAR", filtros)
+    if datos is None:
         return
-    datos = respuesta.json()
 
     if len(datos["resultados"]) > 0:
         if len(datos["resultados"]) == 1:
@@ -71,11 +80,9 @@ def buscar_coches(servidor):
 def comparar_precios(servidor):
     marca = buscador.pedir_texto("Marca: ")
     modelo = buscador.pedir_texto("Modelo: ")
-    peticion = {"marca": marca, "modelo": modelo}
-    respuesta = requests.post(servidor + "/comparar", headers=cabeceras, data=json.dumps(peticion))
-    if not respuesta_correcta(respuesta):
+    comparacion = enviar_peticion(servidor, "COMPARAR", {"marca": marca, "modelo": modelo})
+    if comparacion is None:
         return
-    comparacion = respuesta.json()
 
     print("\nweb          coches   más barato   precio medio")
     hay_coches = False
@@ -91,23 +98,48 @@ def comparar_precios(servidor):
         print("\nNo hay coches de ese modelo en el catálogo.")
 
 
+def actualizar_y_enviar(servidor):
+    # Descarga los datos de las cuatro webs, crea el catálogo y lo envía al
+    # servidor, todo seguido. Primero comprobamos que el servidor responde, para
+    # no esperar los 3 minutos de la descarga y luego no poder enviarlo
+    datos = enviar_peticion(servidor, "ESTADO")
+    if datos is None:
+        return
+    print("El servidor está encendido y ahora tiene", datos["anuncios"], "coches")
+
+    print("\n1) Descargando los anuncios (tarda unos 3 minutos)...")
+    # Si falla la descarga de alguna web, avisamos aquí (si no, el mensaje
+    # diría que el problema es el servidor)
+    try:
+        recoger.recoger()
+    except OSError:
+        print("\nNo se han podido descargar los datos de alguna web. ¿Hay conexión a Internet?")
+        return
+
+    print("\n2) Limpiando los datos y creando el catálogo...")
+    limpieza.crear_catalogo()
+
+    print("\n3) Enviando el catálogo al servidor...")
+    enviar_catalogo(servidor)
+
+
 def main():
     # Para usarlo desde otro ordenador, se escribe la IP del ordenador del servidor
-    ip = input("IP del servidor (pulsa Enter si está en este ordenador): ").strip()
-    if ip == "":
-        ip = "127.0.0.1"
-    servidor = "http://" + ip + ":8080"
+    servidor = input("IP del servidor (pulsa Enter si está en este ordenador): ").strip()
+    if servidor == "":
+        servidor = "127.0.0.1"
 
     while True:
         print("\n========== COMPARADOR DE COCHES ==========")
         print("1. Enviar el catálogo al servidor")
         print("2. Buscar coches")
         print("3. Comparar precios de un modelo entre webs")
+        print("4. Actualizar los datos de las webs y enviarlos al servidor")
         print("0. Salir")
         opcion = input("Elige una opción: ").strip()
 
-        # Si el servidor está apagado o la IP está mal, requests da un error de
-        # conexión: lo capturamos para avisar al usuario sin que se cierre el programa
+        # Si el servidor está apagado, la IP está mal o tarda demasiado, el socket
+        # da un error (OSError): lo capturamos para avisar sin que se cierre el programa
         try:
             if opcion == "1":
                 enviar_catalogo(servidor)
@@ -115,14 +147,16 @@ def main():
                 buscar_coches(servidor)
             elif opcion == "3":
                 comparar_precios(servidor)
-        except requests.exceptions.ConnectionError:
+            elif opcion == "4":
+                actualizar_y_enviar(servidor)
+        except OSError:
             print("\nNo se puede conectar con el servidor. ¿Está encendido y la IP es correcta?")
 
         if opcion == "0":
             print("¡Hasta luego!")
             break
-        elif opcion not in ["1", "2", "3"]:
-            print("Opción no válida, escribe un número del 0 al 3")
+        elif opcion not in ["1", "2", "3", "4"]:
+            print("Opción no válida, escribe un número del 0 al 4")
 
 
 if __name__ == "__main__":
