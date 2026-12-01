@@ -1,9 +1,4 @@
-"""
-Formato común de los anuncios (Tabla 1 del Entregable 2).
-
-Todos los extractores crean sus anuncios con crear_anuncio(), así los cuatro
-JSON tienen exactamente los mismos campos y en el mismo orden.
-"""
+'FORMATO COMÚN'
 
 from datetime import date
 
@@ -12,11 +7,8 @@ CAMBIOS = ["manual", "automatico"]
 TIPOS_VENDEDOR = ["profesional", "particular", "desconocido"]
 
 
-def crear_anuncio(fuente, id_anuncio, url, marca, modelo, version, año, km,
-                  combustible, cambio, precio_contado, provincia, tipo_vendedor):
-    """Devuelve un anuncio (diccionario) con los campos del formato común."""
-    return {
-        "fuente": fuente,
+def crear_anuncio(fuente, id_anuncio, url, marca, modelo, version, año, km, combustible, cambio, precio_contado, provincia, tipo_vendedor):
+    dic = { "fuente": fuente, 
         "id_anuncio": str(id_anuncio),
         "url": url,
         "marca": marca,
@@ -29,17 +21,10 @@ def crear_anuncio(fuente, id_anuncio, url, marca, modelo, version, año, km,
         "precio_contado": precio_contado,
         "provincia": provincia,
         "tipo_vendedor": tipo_vendedor,
-        "fecha_recogida": str(date.today()),
-    }
-
+        "fecha_recogida": str(date.today())}
+    return dic
 
 def validar_anuncio(anuncio):
-    """Devuelve la lista de problemas del anuncio ([] si está bien).
-
-    Sigue los criterios de la Tabla 1: sin precio o sin modelo no se puede
-    comparar; año y kilómetros tienen que ser números; combustible, cambio y
-    tipo de vendedor tienen que estar en el vocabulario común.
-    """
     problemas = []
     for campo in ["fuente", "id_anuncio", "url", "marca", "modelo"]:
         if not anuncio.get(campo):
@@ -47,7 +32,7 @@ def validar_anuncio(anuncio):
 
     precio = anuncio.get("precio_contado")
     if not isinstance(precio, (int, float)) or precio <= 0:
-        problemas.append("Precio al contado no válido")
+        problemas.append("Precio no válido")
     if not isinstance(anuncio.get("año"), int):
         problemas.append("Año no válido")
     if not isinstance(anuncio.get("km"), int) or anuncio["km"] < 0:

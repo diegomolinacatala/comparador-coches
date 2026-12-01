@@ -31,6 +31,7 @@ Rúbrica de la entrega 4 (−10 cada una si falla): **PDF** (el Entregable 3 se 
 Pendiente para la entrega 4:
 - Probar cliente y servidor en dos ordenadores de la misma red (la wifi de la universidad puede bloquearlo: usar los datos del móvil).
 - Memoria final en **PDF** (con un apartado sobre los sockets) y transparencias subidas a PoliformaT, con capturas del cliente y el servidor funcionando a la vez.
+- **Corregir en la memoria lo de los datos que faltan.** La Tabla 1 dice que solo se quitan los anuncios sin precio o sin modelo, pero `validar_anuncio()` también quita los que no tienen año o kilómetros (decidido el 1/12/2026: se dejan fuera). Poner: «Los anuncios sin precio, modelo, año o kilómetros no se incluyen en el catálogo, porque no se pueden comparar».
 
 ## Archivos
 
