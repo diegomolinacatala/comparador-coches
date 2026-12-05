@@ -100,9 +100,16 @@ def unificar_version(marca, modelo, version):
 
 
 def unificar_provincia(provincia):
-    if provincia in PROVINCIAS:
-        return PROVINCIAS[provincia]
-    return provincia
+    # Un coche de coches.com puede venderse en varias sedes ("Madrid / Barcelona"):
+    # unificamos cada provincia por separado
+    if provincia is None:
+        return None
+    unificadas = []
+    for parte in provincia.split(" / "):
+        if parte in PROVINCIAS:
+            parte = PROVINCIAS[parte]
+        unificadas.append(parte)
+    return " / ".join(unificadas)
 
 
 def es_correcto(anuncio):

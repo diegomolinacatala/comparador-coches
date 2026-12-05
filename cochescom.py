@@ -79,20 +79,52 @@ def convertir(coche):
 
 
 def extraer(max_paginas=1):
-    'Descarga las primeras (max_paginas) páginas y devuelve una lista en la que cada diccionario es un anuncio de un coche'
+    '''Descarga las primeras (max_paginas) páginas y devuelve una lista en la que cada diccionario es un anuncio de un coche
+    usamos anuncio por matrícula para solucionar el problema de los vendedores que ponen el mismo coche en distintas provincias'''
+
     anuncios = []
     ids_vistos = set()
+    anuncios_por_matricula = {}
+
     for numero in range(1, max_paginas + 1):
         html = descargar(url_pagina(numero))
         coches = coches_de_pagina(html)
         print("  Página", numero, ":", len(coches), "coches")
+
         for coche in coches:
             if coche["isKm0"]:
                 continue
-            if coche["visibleId"] not in ids_vistos:
-                ids_vistos.add(coche["visibleId"])
-                anuncios.append(convertir(coche))
+            if coche["visibleId"] in ids_vistos:
+                continue
+
+            ids_vistos.add(coche["visibleId"])
+            anuncio = convertir(coche)
+
+            matricula = None
+            if coche.get("registration"):
+                matricula = coche["registration"].get("plate")
+
+            if matricula and matricula in anuncios_por_matricula:
+                anterior = anuncios_por_matricula[matricula]
+                anterior["provincia"] = juntar_provincias(anterior["provincia"], anuncio["provincia"])
+                continue
+
+            if matricula:
+                anuncios_por_matricula[matricula] = anuncio
+            anuncios.append(anuncio)
+            
     return anuncios
+
+
+def juntar_provincias(provincias, nueva):
+    'solo pasa cuando un vendedor pone el mismo coche en distintas provincias'
+    if nueva is None:
+        return provincias
+    if provincias is None:
+        return nueva
+    if nueva in provincias.split(" / "):
+        return provincias
+    return provincias + " / " + nueva
 
 
 if __name__ == "__main__":
