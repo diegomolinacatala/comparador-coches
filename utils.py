@@ -6,7 +6,7 @@ import time
 import requests
 
 
-CABECERAS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ""(KHTML, like Gecko) Chrome/130.0 Safari/537.36",}
+CABECERAS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",}
 ESPERA = 3
 REINTENTOS = 3
 #Reintentos es para cochescom que a veces tarda mucho y se queda colgando y otras responde en un segundo. 
@@ -26,18 +26,13 @@ def descargar(url):
 
 
 def guardar_json(datos, ruta):
-    """Guarda 'datos' en un fichero JSON (la carpeta datos/ tiene que existir)."""
+    'Guarda los datos en un json que tenemos en la carpeta datos'
     with open(ruta, "w", encoding="utf-8") as archivo:
         json.dump(datos, archivo, ensure_ascii=False, indent=2)
 
 
 def recibir_mensaje(socket_conexion):
-    """Lee un mensaje entero de un socket TCP (lo usan el servidor y el cliente).
-
-    Un recv() lee como máximo 4096 bytes, y el catálogo ocupa mucho más, así que
-    llega en varios trozos. Seguimos leyendo hasta que llega el \\r\\n que marca
-    el final del mensaje (o hasta que el otro lado cierra la conexión).
-    """
+    'coge el mensaje en bloques de 4096 Bytes y los va uniendo hasta que llega al final y lo devuelve en str'
     recibido = b""
     while not recibido.endswith(b"\r\n"):
         trozo = socket_conexion.recv(4096)
@@ -48,48 +43,49 @@ def recibir_mensaje(socket_conexion):
 
 
 def sin_tildes(texto):
-    """Pasa a minúsculas y quita las tildes: 'Híbrido Enchufable' -> 'hibrido enchufable'."""
-    texto = texto.lower()
-    texto = texto.replace("á", "a").replace("é", "e").replace("í", "i")
-    texto = texto.replace("ó", "o").replace("ú", "u").replace("ü", "u")
+    texto = texto.lower().replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ü", "u")
     return texto.strip()
 
 
 def normalizar_combustible(texto):
-    """Pasa el combustible de cada web al vocabulario común (ver esquema.py).
-
-    El orden importa: en coches.com todos los híbridos llevan también la
-    palabra «Gasolina» («Híbrido Enchufable Gasolina»), así que se mira
-    primero si es híbrido. Si no se reconoce, se devuelve el texto tal cual
-    para que validar_anuncio() lo señale.
-    """
     if texto is None:
         return None
+    
     texto = sin_tildes(texto)
+
     if "enchufable" in texto and "no enchufable" not in texto:
         return "hibrido_enchufable"
+    
     if "hibrid" in texto:
         return "hibrido"
+    
     if "electric" in texto:
         return "electrico"
+    
     if "diesel" in texto:
         return "diesel"
+    
     if "gasolina" in texto:
         return "gasolina"
+    
     if "glp" in texto or "licuado" in texto:
         return "glp"
+    
     if "gnc" in texto or "natural" in texto:
         return "gnc"
+    
     return texto
 
 
 def normalizar_cambio(texto):
-    """'Manual' -> 'manual'; 'Automático', 'AUTO', semiautomático... -> 'automatico'."""
     if texto is None:
         return None
+    
     texto = sin_tildes(texto)
     if "manual" in texto:
         return "manual"
+    
     if "auto" in texto or "embrague" in texto:
         return "automatico"
+    
     return texto
