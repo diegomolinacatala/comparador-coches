@@ -1,9 +1,5 @@
-"""
-Muestra, campo a campo, el primer anuncio guardado de cada web para comprobar
-que los cuatro JSON de datos/ tienen el mismo formato.
-
-Uso:  python ver_datos.py   (después de python recoger.py)
-"""
+'''Lo usamos solo para comprobar que se han recogido bien los datos
+Muestra el primer anuncio de las 4 webs para ver que está el formato común bien puesto así como que se han recogido bien los anuncios'''
 
 import json
 

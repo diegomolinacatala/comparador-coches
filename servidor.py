@@ -81,10 +81,11 @@ def comparar(datos):
         for anuncio in catalogo:
             if anuncio["fuente"] != web:
                 continue
-            # Sin tildes, igual que en el buscador ("citroen" encuentra "Citroën")
+            # Sin tildes, igual que en el buscador ("citroen" encuentra "Citroën"),
+            # y el modelo también sin espacios ("c3" encuentra "C 3")
             if marca is not None and marca not in buscador.quitar_tildes(anuncio["marca"].lower()):
                 continue
-            if modelo is not None and modelo not in buscador.quitar_tildes(anuncio["modelo"].lower()):
+            if modelo is not None and modelo.replace(" ", "") not in buscador.quitar_tildes(anuncio["modelo"].lower()).replace(" ", ""):
                 continue
             precios.append(anuncio["precio_contado"])
 

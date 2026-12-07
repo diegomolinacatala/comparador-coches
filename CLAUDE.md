@@ -41,6 +41,10 @@ Pendiente para la entrega 4:
   1. `buscador.py`: `pedir_texto()` devuelve el texto sin tildes y `cumple_filtros()` quita las tildes a la marca, el modelo y la provincia del anuncio antes de comparar.
   2. `servidor.py` (`comparar()`) y `comparador.py` (`comparar_precios()`): lo mismo en las líneas de marca y modelo.
   Comprobado: con 1.500 búsquedas escritas como antes y comparando cada una de las 40 marcas (en el servidor y en `comparador.py`), los resultados son exactamente los mismos; solo cambia que ahora también se encuentran las escritas sin tilde. Probado también con cliente y servidor por sockets. La ñ no se toca (`coruna` sigue sin encontrar `A Coruña`). Hay que contarlo en la sección de IA de la memoria.
+- **Modelos sin espacios y SsangYong (aprobado por el grupo y hecho el 7/12/2026, falta subirlo a `dev`).** Con la descarga grande del 7/12 (3.357 anuncios) salieron nombres sin unificar:
+  1. Modelos escritos con y sin espacio según la web: AutoHero pone `C 3` y `RAV 4`, y OcasionPlus `DS 4` y `DS 7`, mientras que las demás webs ponen `C3`, `Rav4` y `DS4`. Al buscar o comparar `c3` se perdían los 18 Citroën C3 de AutoHero (y con `rav4`, sus 16 RAV 4). Ahora `buscador.py` (`cumple_filtros()`), `servidor.py` (`comparar()`) y `comparador.py` (`comparar_precios()`) comparan el modelo **también sin espacios** (`.replace(" ", "")` en lo que escribe el usuario y en el anuncio).
+  2. `limpieza.py`: `MARCAS` une `Ssangyong` y `Ssangyong Kgm` en `SsangYong` (de 59 marcas a 57).
+  Comprobado: con 1.500 búsquedas y comparando los 408 pares marca/modelo, nunca sale un coche menos. Solo cambian los 12 pares de C3, RAV4 y DS, que ahora encuentran los coches de todas las webs. Efecto secundario: con trozos de 2 letras pueden salir coches de más, porque al quitar los espacios se juntan palabras (`as` encuentra «Sports Tourer»). Con nombres de modelo completos no pasa.
 
 ## Archivos
 

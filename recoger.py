@@ -1,5 +1,4 @@
-# Ejecuta los cuatro extractores, comprueba los anuncios y guarda los
-# resultados de cada web en la carpeta datos/
+'COGE LOS DATOS DE LAS 4 WEBS Y LOS METE CADA UNO EN EL JSON '
 
 import flexicar
 import ocasionplus

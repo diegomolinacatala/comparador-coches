@@ -1,24 +1,22 @@
-# Buscador de coches
-# Pide los filtros al usuario, busca en datos/catalogo.json los coches que los
-# cumplen y los muestra ordenados por precio. Si no hay ninguno, enseña
-# alternativas que se pasan un poco del presupuesto.
+'''BUSCADOR DE COCHES, según las condiciones que pone el usuario devuelve los coches que las cumplen 
+ordenados de menor a mayor precio. Si ninguno las cumple devuelve alguno cercano en precio
+'''
 
 import json
 
 from limpieza import quitar_tildes
 
-# Cuánto se puede pasar del presupuesto una alternativa (10 %)
+# como máximo se podrán pasar un 10% del presupuesto para aparecer (si ninguno lo cumple)
 MARGEN_ALTERNATIVAS = 0.10
 MAXIMO_RESULTADOS = 10
 
-# Medidas para que todo quede en columna (en caracteres)
-ANCHO_PREGUNTA = 22   # la pregunta más larga: "Presupuesto máximo (€)"
-ANCHO_NOMBRE = 48     # nombre del coche en la ficha; a su derecha va el precio
+# medidas para unificar los caracteres en las respuestas: 
+ANCHO_PREGUNTA = 22   
+ANCHO_NOMBRE = 48     
 ANCHO_PRECIO = 10
-# Espacios hasta la columna donde se escriben las respuestas (justo después de " › ")
 SANGRIA_RESPUESTA = " " * (3 + ANCHO_PREGUNTA + 3)
 
-# Valores que se pueden escribir en estos filtros (el vocabulario común del proyecto)
+# valores posibles de combustible y cambios
 COMBUSTIBLES = ["gasolina", "diesel", "hibrido", "hibrido_enchufable", "electrico", "glp", "gnc"]
 CAMBIOS = ["manual", "automatico"]
 
@@ -30,10 +28,9 @@ def titulo(texto):
 
 
 def poner_puntos(numero):
-    'Pasa 10900 a "10.900" para que los precios y los km se lean mejor.'
+    'Poner . a los números para que los precios y los km se lean mejor: 19000 -> 19.000'
     cifras = str(numero)
     resultado = ""
-    # Vamos cogiendo las cifras de tres en tres empezando por la derecha
     while len(cifras) > 3:
         resultado = "." + cifras[-3:] + resultado
         cifras = cifras[:-3]
@@ -46,7 +43,7 @@ def cargar_catalogo():
 
 
 def pedir_numero(pregunta):
-    # Pide un número. Si el usuario no escribe nada, devuelve None (sin filtro)
+    'Para la UI cuando se piden números (None si no ponen nada)'
     while True:
         respuesta = input(pregunta).strip().replace(".", "")
         if respuesta == "":
@@ -57,28 +54,26 @@ def pedir_numero(pregunta):
 
 
 def pedir_texto(pregunta):
-    'Pide un texto y si no escriben nada devuelve None'
+    'Para la UI cuando se pide texto (None si no ponen nada)'
     respuesta = input(pregunta).strip()
     if respuesta == "":
         return None
-    # Sin tildes, para que "citroen" encuentre "Citroën" y "leon" encuentre "León"
     return quitar_tildes(respuesta.lower())
 
 
 def pregunta(texto):
-    'Prepara una pregunta del formulario con la flecha › siempre en la misma columna.'
+    'Normaliza las preguntas para que salgan bien (sobre todo las sangrías espacios y todo eso...)'
     return "   " + texto.ljust(ANCHO_PREGUNTA) + " › "
 
 
 def pedir_de_lista(texto, opciones):
-    '''Enseña las opciones válidas encima de la pregunta y repite la pregunta
-    hasta que escriba una de ellas (o nada, para no filtrar).'''
+    'Muestra las opciones posibles y deja la pregunta activa hasta que pones una respuesta posible'
     print(SANGRIA_RESPUESTA + juntar(opciones))
     while True:
         respuesta = pedir_texto(pregunta(texto))
         if respuesta is None or respuesta in opciones:
             return respuesta
-        print(SANGRIA_RESPUESTA + "«" + respuesta + "» no es válido: elige una de las de arriba")
+        print(SANGRIA_RESPUESTA + "'" + respuesta + "' no es válido: elige una de las de arriba")
 
 
 def pedir_filtros():
@@ -96,13 +91,14 @@ def pedir_filtros():
 
 
 def cumple_filtros(anuncio, filtros, presupuesto):
+    'Comprueba todos los filtros que ha puesto el usuario para luego ver que anuncios los cumplen'
     if presupuesto is not None and anuncio["precio_contado"] > presupuesto:
         return False
-    # Comparamos sin tildes en los dos lados (lo que escribe el usuario y el anuncio)
     if filtros["marca"] is not None and filtros["marca"] not in quitar_tildes(anuncio["marca"].lower()):
         return False
-    if filtros["modelo"] is not None and filtros["modelo"] not in quitar_tildes(anuncio["modelo"].lower()):
-        return False
+    if filtros["modelo"] is not None:
+        if filtros["modelo"].replace(" ", "") not in quitar_tildes(anuncio["modelo"].lower()).replace(" ", ""):
+            return False
     if filtros["año_minimo"] is not None:
         if anuncio["año"] is None or anuncio["año"] < filtros["año_minimo"]:
             return False
@@ -116,8 +112,6 @@ def cumple_filtros(anuncio, filtros, presupuesto):
     if filtros["provincia"] is not None:
         if anuncio["provincia"] is None:
             return False
-        # Un coche puede venderse en varias provincias ("Madrid / Barcelona / Sevilla"):
-        # vale si la provincia buscada es una de ellas
         provincias = quitar_tildes(anuncio["provincia"].lower()).split(" / ")
         if filtros["provincia"] not in provincias:
             return False
@@ -125,7 +119,6 @@ def cumple_filtros(anuncio, filtros, presupuesto):
 
 
 def ordenar_por_precio(anuncios):
-    # Vamos metiendo cada coche en su sitio, de más barato a más caro
     ordenados = []
     for anuncio in anuncios:
         posicion = len(ordenados)
@@ -147,7 +140,6 @@ def buscar(catalogo, filtros):
 
 
 def buscar_alternativas(catalogo, filtros):
-    # Coches que cumplen todo menos el presupuesto, pasándose como mucho un 10 %
     if filtros["presupuesto"] is None:
         return []
     limite = int(filtros["presupuesto"] * (1 + MARGEN_ALTERNATIVAS))
@@ -173,17 +165,12 @@ def juntar(partes):
 
 
 def mostrar_ficha(numero, anuncio, presupuesto):
-    '''Ficha de un coche, con el mismo estilo que el menú:
-          1 │ Seat Ibiza · 1.6 TDI Style                       10.900 €
-            │ 2018 · 84.000 km · diesel · manual · Valencia
-            │ ocasionplus · https://...'''
-    # Marca y modelo van juntos ("Peugeot 2008") y la versión separada con " · "
+    'forma de mostrar cada coche siguiendo el mismo estilo que el resto del menú'
     nombre = anuncio["marca"] + " " + anuncio["modelo"]
     if anuncio["version"] is not None:
         nombre += " · " + anuncio["version"]
-    # Si el nombre es muy largo lo cortamos para que el precio quede en su columna
     if len(nombre) > ANCHO_NOMBRE:
-        nombre = nombre[:ANCHO_NOMBRE - 1] + "…"
+        nombre = nombre[:ANCHO_NOMBRE - 1] + "…" #acordarme de que he puesto esto para que no se rompan las sangrías
     precio = poner_puntos(anuncio["precio_contado"]) + " €"
     km = None
     if anuncio["km"] is not None:
@@ -200,14 +187,13 @@ def mostrar_ficha(numero, anuncio, presupuesto):
 
 
 def quiere_mas(quedan):
-    'Pregunta si se quieren ver los siguientes coches; devuelve True si dice que sí.'
+    'solo se usa cuando la petición devuelve más de 10 coches (porque solo estamos mostrando de 10 en 10)'
     if quedan == 1:
         texto = "\n   Queda 1 coche. ¿Quieres verlo? (Sí/No) › "
     else:
         texto = ("\n   Quedan " + str(quedan) + " coches. ¿Quieres ver los siguientes " +
                  str(min(MAXIMO_RESULTADOS, quedan)) + "? (Sí/No) › ")
 
-    # Repetimos la pregunta hasta que responda sí o no
     respuesta = input(texto).strip().lower()
     while respuesta not in ["sí", "si", "s", "no", "n"]:
         print("   Responde Sí o No")
@@ -216,11 +202,9 @@ def quiere_mas(quedan):
 
 
 def mostrar(anuncios, presupuesto=None):
-    # Muestra los coches de 10 en 10 y pregunta si se quieren ver los siguientes
     for i in range(len(anuncios)):
         mostrar_ficha(i + 1, anuncios[i], presupuesto)
 
-        # Cada 10 coches, si quedan más, preguntamos si seguir
         quedan = len(anuncios) - (i + 1)
         if (i + 1) % MAXIMO_RESULTADOS == 0 and quedan > 0:
             if not quiere_mas(quedan):
@@ -228,9 +212,7 @@ def mostrar(anuncios, presupuesto=None):
 
 
 def mostrar_resultados(resultados, alternativas, presupuesto):
-    '''Enseña los resultados de una búsqueda o, si no hay, las alternativas.
-    La usan comparador.py (en local) y cliente.py (con lo que manda el servidor),
-    así las dos se ven igual.'''
+    'forma de enseñar los resultados de manera unificada'
     if len(resultados) > 0:
         if len(resultados) == 1:
             titulo("RESULTADOS · 1 coche · precio al contado")
@@ -243,10 +225,10 @@ def mostrar_resultados(resultados, alternativas, presupuesto):
     print("\n   No hay coches que cumplan todos los filtros.")
     if len(alternativas) > 0:
         if len(alternativas) == 1:
-            titulo("ALTERNATIVAS · 1 coche que se pasa un poco del presupuesto")
+            titulo("ALTERNATIVAS · 1 coche que se pasa un poco del presupuesto pero cumple las condiciones")
         else:
             titulo("ALTERNATIVAS · " + str(len(alternativas)) +
-                   " coches que se pasan un poco del presupuesto")
+                   " coches que se pasan un poco del presupuesto y cumplen las condiciones")
         mostrar(alternativas, presupuesto)
     else:
         print("   Tampoco hay alternativas cercanas. Prueba a quitar algún filtro.")
@@ -255,7 +237,6 @@ def mostrar_resultados(resultados, alternativas, presupuesto):
 def ejecutar_busqueda(catalogo):
     filtros = pedir_filtros()
     resultados = buscar(catalogo, filtros)
-    # Las alternativas solo se buscan si no ha salido ningún coche
     alternativas = []
     if len(resultados) == 0:
         alternativas = buscar_alternativas(catalogo, filtros)
