@@ -7,21 +7,25 @@ import recoger
 
 
 def pedir_opcion():
-    print("\n========== COMPARADOR DE COCHES ==========")
-    print("1. Actualizar los datos de las webs")
-    print("2. Limpiar los datos y crear el catálogo")
-    print("3. Buscar coches")
-    print("4. Comparar precios de un modelo entre webs")
-    print("0. Salir")
-    return input("Elige una opción: ").strip()
+    print("\n         COMPARADOR  DE  COCHES")
+    print("  ───────────────────────────────────────")
+    print("   1 │ Actualizar los datos de las webs")
+    print("   2 │ Limpiar los datos y crear el catálogo")
+    print("   3 │ Buscar coches")
+    print("   4 │ Comparar precios de un modelo entre webs")
+    print("   0 │ Salir")
+    return input("\n   Elige una opción › ").strip()
 
 
 def comparar_precios(catalogo):
     'Compara el precio de los coches dada una marca y un modelo.'
-    marca = buscador.pedir_texto("Marca: ")
-    modelo = buscador.pedir_texto("Modelo: ")
+    print("\n   MODELO A COMPARAR")
+    print("   ─────────────────")
+    marca = buscador.pedir_texto("   Marca: ")
+    modelo = buscador.pedir_texto("   Modelo: ")
 
-    print("\nweb          coches   más barato   precio medio")
+    print("\n   web           coches   más barato   precio medio")
+    print("   ───────────   ──────   ──────────   ────────────")
     hay_coches = False
     for web in limpieza.WEBS:
         precios = []
@@ -37,13 +41,13 @@ def comparar_precios(catalogo):
         if len(precios) > 0:
             hay_coches = True
             media = sum(precios) // len(precios)
-            print(web.ljust(12), str(len(precios)).rjust(6), str(min(precios)).rjust(10), "€",
-                  str(media).rjust(10), "€")
+            print("   " + web.ljust(14) + str(len(precios)).rjust(6) +
+                  (str(min(precios)) + " €").rjust(13) + (str(media) + " €").rjust(15))
         else:
-            print(web.ljust(12), "     0           -              -")
+            print("   " + web.ljust(14) + "0".rjust(6) + "-".rjust(13) + "-".rjust(15))
 
     if not hay_coches:
-        print("\nNo hay coches de ese modelo en el catálogo.")
+        print("\n   No hay coches de ese modelo en el catálogo.")
 
 
 def main():
@@ -51,7 +55,7 @@ def main():
         opcion = pedir_opcion()
 
         if opcion == "1":
-            print("\nDescargando los anuncios (tarda un poco por las esperas entre peticiones)...")
+            print("\n   Descargando los anuncios...")
             recoger.recoger()
         elif opcion == "2":
             limpieza.crear_catalogo()
@@ -59,22 +63,22 @@ def main():
             try:
                 catalogo = buscador.cargar_catalogo()
             except FileNotFoundError:
-                print("\nPrimero crea el catálogo con la opción 2")
+                print("\n   Primero crea el catálogo con la opción 2")
                 continue
-            print("Catálogo cargado:", len(catalogo), "coches")
+            print("\n   Catálogo cargado:", len(catalogo), "coches")
             buscador.ejecutar_busqueda(catalogo)
         elif opcion == "4":
             try:
                 catalogo = buscador.cargar_catalogo()
             except FileNotFoundError:
-                print("\nPrimero crea el catálogo con la opción 2")
+                print("\n   Primero crea el catálogo con la opción 2")
                 continue
             comparar_precios(catalogo)
         elif opcion == "0":
-            print("¡Hasta luego!")
+            print("\n   ¡Hasta luego!")
             break
         else:
-            print("Opción no válida, escribe un número del 0 al 4")
+            print("   Opción no válida, escribe un número del 0 al 4")
 
 
 if __name__ == "__main__":

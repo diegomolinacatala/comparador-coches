@@ -28,9 +28,9 @@ def enviar_peticion(servidor, orden, datos=None):
     if partes[0] == "OK":
         return json.loads(partes[1])
     if partes[0] == "ERROR":
-        print("\nEl servidor ha rechazado la petición:", partes[1])
+        print("\n   El servidor ha rechazado la petición:", partes[1])
     else:
-        print("\nEl servidor ha enviado una respuesta que no se entiende")
+        print("\n   El servidor ha enviado una respuesta que no se entiende")
     return None
 
 
@@ -39,12 +39,12 @@ def enviar_catalogo(servidor):
     try:
         catalogo = buscador.cargar_catalogo()
     except FileNotFoundError:
-        print("\nPrimero crea el catálogo con la opción 2 de comparador.py")
+        print("\n   Primero crea el catálogo con la opción 2 de comparador.py")
         return
     datos = enviar_peticion(servidor, "CATALOGO", catalogo)
     if datos is None:
         return
-    print("El servidor ha guardado", datos["guardados"], "anuncios (" + str(datos["descartados"]) + " descartados)")
+    print("\n   El servidor ha guardado", datos["guardados"], "anuncios (" + str(datos["descartados"]) + " descartados)")
 
 
 def buscar_coches(servidor):
@@ -52,50 +52,39 @@ def buscar_coches(servidor):
     datos = enviar_peticion(servidor, "ESTADO")
     if datos is None:
         return
-    print("Catálogo cargado:", datos["anuncios"], "coches")
+    print("\n   Catálogo cargado:", datos["anuncios"], "coches")
 
     filtros = buscador.pedir_filtros()
     datos = enviar_peticion(servidor, "BUSCAR", filtros)
     if datos is None:
         return
 
-    if len(datos["resultados"]) > 0:
-        if len(datos["resultados"]) == 1:
-            print("\nSe ha encontrado 1 coche:")
-        else:
-            print("\nSe han encontrado", len(datos["resultados"]), "coches (ordenados por precio):")
-        buscador.mostrar(datos["resultados"])
-    elif len(datos["alternativas"]) > 0:
-        print("\nNo hay coches que cumplan todos los filtros.")
-        if len(datos["alternativas"]) == 1:
-            print("Pero hay 1 que se pasa un poco del presupuesto:")
-        else:
-            print("Pero hay", len(datos["alternativas"]), "que se pasan un poco del presupuesto:")
-        buscador.mostrar(datos["alternativas"], filtros["presupuesto"])
-    else:
-        print("\nNo hay coches que cumplan todos los filtros.")
-        print("Tampoco hay alternativas cercanas. Prueba a quitar algún filtro.")
+    # Se muestran igual que en comparador.py (la función está en buscador.py)
+    buscador.mostrar_resultados(datos["resultados"], datos["alternativas"], filtros["presupuesto"])
 
 
 def comparar_precios(servidor):
-    marca = buscador.pedir_texto("Marca: ")
-    modelo = buscador.pedir_texto("Modelo: ")
+    print("\n   MODELO A COMPARAR")
+    print("   ─────────────────")
+    marca = buscador.pedir_texto("   Marca: ")
+    modelo = buscador.pedir_texto("   Modelo: ")
     comparacion = enviar_peticion(servidor, "COMPARAR", {"marca": marca, "modelo": modelo})
     if comparacion is None:
         return
 
-    print("\nweb          coches   más barato   precio medio")
+    print("\n   web           coches   más barato   precio medio")
+    print("   ───────────   ──────   ──────────   ────────────")
     hay_coches = False
     for fila in comparacion:
         if fila["coches"] > 0:
             hay_coches = True
-            print(fila["web"].ljust(12), str(fila["coches"]).rjust(6), str(fila["mas_barato"]).rjust(10), "€",
-                  str(fila["precio_medio"]).rjust(10), "€")
+            print("   " + fila["web"].ljust(14) + str(fila["coches"]).rjust(6) +
+                  (str(fila["mas_barato"]) + " €").rjust(13) + (str(fila["precio_medio"]) + " €").rjust(15))
         else:
-            print(fila["web"].ljust(12), "     0           -              -")
+            print("   " + fila["web"].ljust(14) + "0".rjust(6) + "-".rjust(13) + "-".rjust(15))
 
     if not hay_coches:
-        print("\nNo hay coches de ese modelo en el catálogo.")
+        print("\n   No hay coches de ese modelo en el catálogo.")
 
 
 def actualizar_y_enviar(servidor):
@@ -105,38 +94,39 @@ def actualizar_y_enviar(servidor):
     datos = enviar_peticion(servidor, "ESTADO")
     if datos is None:
         return
-    print("El servidor está encendido y ahora tiene", datos["anuncios"], "coches")
+    print("\n   El servidor está encendido y ahora tiene", datos["anuncios"], "coches")
 
-    print("\n1) Descargando los anuncios (tarda unos 3 minutos)...")
+    print("\n   1) Descargando los anuncios (tarda unos 3 minutos)...")
     # Si falla la descarga de alguna web, avisamos aquí (si no, el mensaje
     # diría que el problema es el servidor)
     try:
         recoger.recoger()
     except OSError:
-        print("\nNo se han podido descargar los datos de alguna web. ¿Hay conexión a Internet?")
+        print("\n   No se han podido descargar los datos de alguna web. ¿Hay conexión a Internet?")
         return
 
-    print("\n2) Limpiando los datos y creando el catálogo...")
+    print("\n   2) Limpiando los datos y creando el catálogo...")
     limpieza.crear_catalogo()
 
-    print("\n3) Enviando el catálogo al servidor...")
+    print("\n   3) Enviando el catálogo al servidor...")
     enviar_catalogo(servidor)
 
 
 def main():
     # Para usarlo desde otro ordenador, se escribe la IP del ordenador del servidor
-    servidor = input("IP del servidor (pulsa Enter si está en este ordenador): ").strip()
+    servidor = input("\n   IP del servidor (Enter si está en este ordenador) › ").strip()
     if servidor == "":
         servidor = "127.0.0.1"
 
     while True:
-        print("\n========== COMPARADOR DE COCHES ==========")
-        print("1. Enviar el catálogo al servidor")
-        print("2. Buscar coches")
-        print("3. Comparar precios de un modelo entre webs")
-        print("4. Actualizar los datos de las webs y enviarlos al servidor")
-        print("0. Salir")
-        opcion = input("Elige una opción: ").strip()
+        print("\n         COMPARADOR  DE  COCHES")
+        print("  ───────────────────────────────────────")
+        print("   1 │ Enviar el catálogo al servidor")
+        print("   2 │ Buscar coches")
+        print("   3 │ Comparar precios de un modelo entre webs")
+        print("   4 │ Actualizar los datos de las webs y enviarlos al servidor")
+        print("   0 │ Salir")
+        opcion = input("\n   Elige una opción › ").strip()
 
         # Si el servidor está apagado, la IP está mal o tarda demasiado, el socket
         # da un error (OSError): lo capturamos para avisar sin que se cierre el programa
@@ -150,13 +140,13 @@ def main():
             elif opcion == "4":
                 actualizar_y_enviar(servidor)
         except OSError:
-            print("\nNo se puede conectar con el servidor. ¿Está encendido y la IP es correcta?")
+            print("\n   No se puede conectar con el servidor. ¿Está encendido y la IP es correcta?")
 
         if opcion == "0":
-            print("¡Hasta luego!")
+            print("\n   ¡Hasta luego!")
             break
         elif opcion not in ["1", "2", "3", "4"]:
-            print("Opción no válida, escribe un número del 0 al 4")
+            print("   Opción no válida, escribe un número del 0 al 4")
 
 
 if __name__ == "__main__":
