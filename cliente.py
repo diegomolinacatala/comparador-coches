@@ -10,16 +10,13 @@ PUERTO = 10000
 
 
 def enviar_peticion(servidor, orden, datos=None):
-    # Monta la petición (ORDEN;datos en JSON), la envía y devuelve los datos de
-    # la respuesta. Si el servidor contesta con un ERROR, lo muestra y devuelve None
     peticion = orden
     if datos is not None:
         peticion = orden + ";" + json.dumps(datos)
 
     socket_cliente = socket(AF_INET, SOCK_STREAM)
-    socket_cliente.settimeout(10)    # si en 10 s no hay respuesta, damos error
+    socket_cliente.settimeout(10)    
     socket_cliente.connect((servidor, PUERTO))
-    # sendall (y no send) para que se envíe todo aunque el mensaje sea muy grande
     socket_cliente.sendall((peticion + "\r\n").encode())
     respuesta = recibir_mensaje(socket_cliente)
     socket_cliente.close()
@@ -35,11 +32,11 @@ def enviar_peticion(servidor, orden, datos=None):
 
 
 def enviar_catalogo(servidor):
-    # Si todavía no se ha creado el catálogo, avisamos en vez de cerrar el programa
     try:
         catalogo = buscador.cargar_catalogo()
     except FileNotFoundError:
-        print("\n   Primero crea el catálogo con la opción 2 de comparador.py")
+        print("\n   Todavía no hay catálogo: créalo con la opción 2 de comparador.py")
+        print("   o usa la opción 4 de este menú (descarga, limpia y envía todo en uno)")
         return
     datos = enviar_peticion(servidor, "CATALOGO", catalogo)
     if datos is None:
@@ -48,7 +45,6 @@ def enviar_catalogo(servidor):
 
 
 def buscar_coches(servidor):
-    # Primero preguntamos al servidor cuántos coches tiene
     datos = enviar_peticion(servidor, "ESTADO")
     if datos is None:
         return
@@ -59,8 +55,7 @@ def buscar_coches(servidor):
     if datos is None:
         return
 
-    # Se muestran igual que en comparador.py (la función está en buscador.py)
-    buscador.mostrar_resultados(datos["resultados"], datos["alternativas"], filtros["presupuesto"])
+    buscador.mostrar_resultados(datos["resultados"], datos["alternativas"], filtros["presupuesto"]) #pongo esta función para normalizar con comparador.py
 
 
 def comparar_precios(servidor):
@@ -88,17 +83,12 @@ def comparar_precios(servidor):
 
 
 def actualizar_y_enviar(servidor):
-    # Descarga los datos de las cuatro webs, crea el catálogo y lo envía al
-    # servidor, todo seguido. Primero comprobamos que el servidor responde, para
-    # no esperar los 3 minutos de la descarga y luego no poder enviarlo
     datos = enviar_peticion(servidor, "ESTADO")
     if datos is None:
         return
     print("\n   El servidor está encendido y ahora tiene", datos["anuncios"], "coches")
 
     print("\n   1) Descargando los anuncios (tarda unos 3 minutos)...")
-    # Si falla la descarga de alguna web, avisamos aquí (si no, el mensaje
-    # diría que el problema es el servidor)
     try:
         recoger.recoger()
     except OSError:
@@ -113,7 +103,6 @@ def actualizar_y_enviar(servidor):
 
 
 def main():
-    # Para usarlo desde otro ordenador, se escribe la IP del ordenador del servidor
     servidor = input("\n   IP del servidor (Enter si está en este ordenador) › ").strip()
     if servidor == "":
         servidor = "127.0.0.1"
