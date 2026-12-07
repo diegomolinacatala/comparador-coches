@@ -1,7 +1,5 @@
 import json
-
 from bs4 import BeautifulSoup
-
 from esquema import crear_anuncio
 from utils import descargar, guardar_json, normalizar_cambio, normalizar_combustible
 
@@ -11,15 +9,14 @@ URL_VALENCIA = DOMINIO + "/coches-segunda-mano/valencia"
 
 
 def url_pagina(numero):
-    """Devuelve la URL de la página 'numero' del listado de Valencia."""
+    """Construye la URL de la página del listado de OcasionPlus que queremos descargar."""
     if numero == 1:
         return URL_VALENCIA
     return URL_VALENCIA + "?page=" + str(numero)
 
 
 def coches_de_pagina(html):
-    """Devuelve la lista de coches (diccionarios del JSON) de una página,
-    añadiendo a cada uno la ubicación que aparece en su tarjeta y si es nuevo."""
+    """Extrae los anuncios del JSON incluido en la página, añade la ubicación que aparece en cada tarjeta y marca los coches que la web identifica como nuevos."""
     soup = BeautifulSoup(html, "html.parser")
     nuevos = rutas_nuevos(soup)
     coches = []
@@ -27,20 +24,19 @@ def coches_de_pagina(html):
         datos = json.loads(script.string)
         if datos.get("@type") == "ItemList":
             for coche in datos["itemListElement"]:
-                if coche.get("@type") == "Vehicle":
-                    coche["ubicacion"] = buscar_ubicacion(soup, coche)
-                    ruta = coche["offers"]["url"].replace(DOMINIO, "")
-                    coche["es_nuevo"] = ruta in nuevos
-                    coches.append(coche)
+                if coche.get("@type") != "Vehicle":
+                    continue
+                oferta = coche["offers"]
+                url = oferta["url"]
+                ruta = url.replace(DOMINIO, "")
+                coche["ubicacion"] = buscar_ubicacion(soup, ruta)
+                coche["es_nuevo"] = ruta in nuevos
+                coches.append(coche)
     return coches
 
 
 def rutas_nuevos(soup):
-    """Devuelve las rutas de los coches que la web marca como nuevos o km 0.
-
-    El listado de segunda mano mezcla algunos coches «¡A estrenar!» (con 9 o
-    10 km): en el JSON salen como usados, pero el enlace de su tarjeta acaba
-    en "?condition=new". Quitamos ese final para quedarnos con la ruta."""
+    """Busca los enlaces de los coches nuevos y devuelve sus rutas (sin los parámetros de la URL)"""
     rutas = []
     for a in soup.find_all("a"):
         href = a.get("href")
@@ -49,9 +45,8 @@ def rutas_nuevos(soup):
     return rutas
 
 
-def buscar_ubicacion(soup, coche):
-    """Busca la tarjeta del coche en el HTML y devuelve su ubicación (p. ej. "Valencia - Alzira")."""
-    ruta = coche["offers"]["url"].replace(DOMINIO, "")
+def buscar_ubicacion(soup, ruta):
+    """Busca la tarjeta de un coche en el HTML y devuelve la ubicación que aparece en ella"""
     tarjeta = soup.find("a", href=ruta)
     if tarjeta is None:
         return None
@@ -64,20 +59,15 @@ def buscar_ubicacion(soup, coche):
 def convertir(coche):
     """Pasa un coche de OcasionPlus al formato común."""
     marca = coche["brand"]["name"]
-
-    # "name" es "Audi A3": quitamos la marca para quedarnos con el modelo
     nombre = coche["name"]
     modelo = nombre
     if nombre.startswith(marca + " "):
         modelo = nombre[len(marca) + 1:]
 
-    # "model" es "Audi A3 Sportback Attraction 1.4 TFSI...": quitamos marca y modelo.
-    # Se compara en minúsculas porque a veces cambian ("Nissan QASHQAI" / "Nissan Qashqai")
     version = coche["model"]
     if version.lower().startswith(nombre.lower() + " "):
         version = version[len(nombre) + 1:]
-
-    # La ubicación es "Valencia - Alzira": la provincia es lo que va antes del guion
+    
     provincia = None
     if coche["ubicacion"] is not None:
         provincia = coche["ubicacion"].split(" - ")[0]
@@ -85,12 +75,12 @@ def convertir(coche):
     url = coche["offers"]["url"]
     return crear_anuncio(
         fuente=FUENTE,
-        id_anuncio=url.split("-")[-1],  # la URL acaba en un código único, p. ej. ...-2016-0rakfyak
+        id_anuncio=url.split("-")[-1], 
         url=url,
         marca=marca,
         modelo=modelo,
         version=version,
-        año=int(coche["productionDate"][:4]),  # "2016-03-31T00:00..." -> 2016
+        año=int(coche["productionDate"][:4]),
         km=int(coche["mileageFromOdometer"]["value"]),
         combustible=normalizar_combustible(coche["fuelType"]),
         cambio=normalizar_cambio(coche["vehicleTransmission"]),
@@ -101,8 +91,7 @@ def convertir(coche):
 
 
 def extraer(max_paginas=1):
-    """Descarga las primeras 'max_paginas' páginas y devuelve la lista de anuncios
-    (solo coches de segunda mano, sin nuevos ni km 0)."""
+    """Recoge anuncios de segunda mano sin repetirlos."""
     anuncios = []
     ids_vistos = set()
     for numero in range(1, max_paginas + 1):
@@ -113,9 +102,11 @@ def extraer(max_paginas=1):
             if coche["es_nuevo"]:
                 continue
             anuncio = convertir(coche)
-            if anuncio["id_anuncio"] not in ids_vistos:
-                ids_vistos.add(anuncio["id_anuncio"])
-                anuncios.append(anuncio)
+            id_anuncio = anuncio["id_anuncio"]
+            if id_anuncio in ids_vistos:
+                continue
+            ids_vistos.add(id_anuncio)
+            anuncios.append(anuncio)
     return anuncios
 
 
