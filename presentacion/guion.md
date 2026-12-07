@@ -15,6 +15,8 @@ Las cifras (731 anuncios, 113/200/240/178 por web, de 72 a 45 marcas…) son de 
 
 Cada uno presenta la diapositiva de su web (5 a 8). El resto se reparte en el grupo.
 
+**El coche.** Un coche naranja recorre la presentación con la transición Morph de PowerPoint: se llama `!!coche` en todas las diapositivas y Morph lo mueve de una a otra. En la portada aparece grande. De la 2 a la 19 va por una carretera arriba a la derecha que hace de barra de progreso (Inicio, Webs, Datos, Sockets, Demo, Cierre). En la 11 hace de petición `BUSCAR` que viaja al servidor, en la 15 se aparca junto al precio más barato y en la 20 acompaña a «¿Preguntas?». Morph necesita PowerPoint 2019 o Microsoft 365; en otros programas se ve un fundido normal.
+
 > Guion y transparencias preparados con Claude (Opus 5.5) a partir del código y de la memoria. Hay que declararlo en el apartado de IA (ya está en la diapositiva 19).
 
 ---
