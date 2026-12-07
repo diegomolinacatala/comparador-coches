@@ -5,6 +5,8 @@
 
 import json
 
+from limpieza import quitar_tildes
+
 # Cuánto se puede pasar del presupuesto una alternativa (10 %)
 MARGEN_ALTERNATIVAS = 0.10
 MAXIMO_RESULTADOS = 10
@@ -59,7 +61,8 @@ def pedir_texto(pregunta):
     respuesta = input(pregunta).strip()
     if respuesta == "":
         return None
-    return respuesta.lower()
+    # Sin tildes, para que "citroen" encuentre "Citroën" y "leon" encuentre "León"
+    return quitar_tildes(respuesta.lower())
 
 
 def pregunta(texto):
@@ -95,9 +98,10 @@ def pedir_filtros():
 def cumple_filtros(anuncio, filtros, presupuesto):
     if presupuesto is not None and anuncio["precio_contado"] > presupuesto:
         return False
-    if filtros["marca"] is not None and filtros["marca"] not in anuncio["marca"].lower():
+    # Comparamos sin tildes en los dos lados (lo que escribe el usuario y el anuncio)
+    if filtros["marca"] is not None and filtros["marca"] not in quitar_tildes(anuncio["marca"].lower()):
         return False
-    if filtros["modelo"] is not None and filtros["modelo"] not in anuncio["modelo"].lower():
+    if filtros["modelo"] is not None and filtros["modelo"] not in quitar_tildes(anuncio["modelo"].lower()):
         return False
     if filtros["año_minimo"] is not None:
         if anuncio["año"] is None or anuncio["año"] < filtros["año_minimo"]:
@@ -114,7 +118,7 @@ def cumple_filtros(anuncio, filtros, presupuesto):
             return False
         # Un coche puede venderse en varias provincias ("Madrid / Barcelona / Sevilla"):
         # vale si la provincia buscada es una de ellas
-        provincias = anuncio["provincia"].lower().split(" / ")
+        provincias = quitar_tildes(anuncio["provincia"].lower()).split(" / ")
         if filtros["provincia"] not in provincias:
             return False
     return True
