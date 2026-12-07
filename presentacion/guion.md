@@ -62,16 +62,17 @@ Cada uno presenta la diapositiva de su web (5 a 8). El resto se reparte en el gr
 
 ## 4. Las fuentes de datos
 
-**Qué pone:** quién lleva cada web, si tiene coches de Valencia o de toda España, por qué se descartó CochesOk y cómo hacemos el scraping de forma responsable.
+**Qué pone:** las cuatro webs, quién lleva cada una, si tiene coches de Valencia o de toda España y por qué se descartó CochesOk.
 
 **La idea:**
 - Flexicar y OcasionPlus se recorren en sus páginas de Valencia; AutoHero y coches.com venden a toda España. Por eso el comparador cubre toda España y cada anuncio guarda su provincia.
-- CochesOk tenía Cloudflare y respondía 403 (prohibido) a todo, así que en el Entregable 2 se cambió por coches.com.
-- Scraping responsable: respetamos el `robots.txt`, mandamos un User-Agent de navegador, esperamos 3 s entre peticiones y reintentamos hasta 3 veces.
+- La cuarta web era CochesOk, pero tenía Cloudflare (un servicio que bloquea a los programas que no son un navegador) y respondía 403 (prohibido) a todas las peticiones. En el Entregable 2 la cambiamos por coches.com.
 
-**En el código:** `utils.py` → `descargar()`, con `CABECERAS`, `ESPERA = 3` y `REINTENTOS = 3`.
+**En el código:** las cuatro webs se descargan con `utils.py` → `descargar()`, que manda un User-Agent de navegador (`CABECERAS`), espera 3 s entre peticiones (`ESPERA`) y reintenta hasta 3 veces (`REINTENTOS`).
 
-**Si preguntan:**
+**Si preguntan** (no sale en la diapositiva, pero conviene saberlo):
+- *¿No se podía saltar el bloqueo de CochesOk?* Habría hecho falta simular un navegador (por ejemplo con Selenium), que no está entre lo visto en clase, y además la web no quiere que se descarguen sus datos así.
+- *¿Respetáis las webs?* Sí: seguimos el `robots.txt` de cada una, mandamos un User-Agent de navegador y esperamos 3 s entre peticiones.
 - *¿Por qué no usáis la API de Flexicar?* Su `robots.txt` lo prohíbe todo.
 - *¿Por qué reintentar?* coches.com a veces no acepta la conexión a la primera y al segundo intento responde enseguida.
 

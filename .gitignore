@@ -21,6 +21,7 @@ Thumbs.db
 
 # Ficheros temporales de Word
 ~$*.docx
+~$*.pptx
 
 # Configuración local de Claude Code (la compartida va en .claude/settings.json)
 .claude/settings.local.json
