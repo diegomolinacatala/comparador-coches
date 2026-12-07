@@ -66,7 +66,12 @@ def cumple_filtros(anuncio, filtros, presupuesto):
     if filtros["cambio"] is not None and anuncio["cambio"] != filtros["cambio"]:
         return False
     if filtros["provincia"] is not None:
-        if anuncio["provincia"] is None or anuncio["provincia"].lower() != filtros["provincia"]:
+        if anuncio["provincia"] is None:
+            return False
+        # Un coche puede venderse en varias provincias ("Madrid / Barcelona / Sevilla"):
+        # vale si la provincia buscada es una de ellas
+        provincias = anuncio["provincia"].lower().split(" / ")
+        if filtros["provincia"] not in provincias:
             return False
     return True
 

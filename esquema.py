@@ -8,7 +8,7 @@ TIPOS_VENDEDOR = ["profesional", "particular", "desconocido"]
 
 
 def crear_anuncio(fuente, id_anuncio, url, marca, modelo, version, año, km, combustible, cambio, precio_contado, provincia, tipo_vendedor):
-    dic = { "fuente": fuente, 
+    dic = {"fuente": fuente,
         "id_anuncio": str(id_anuncio),
         "url": url,
         "marca": marca,
@@ -24,6 +24,7 @@ def crear_anuncio(fuente, id_anuncio, url, marca, modelo, version, año, km, com
         "fecha_recogida": str(date.today())}
     return dic
 
+
 def validar_anuncio(anuncio):
     problemas = []
     for campo in ["fuente", "id_anuncio", "url", "marca", "modelo"]:
@@ -33,15 +34,25 @@ def validar_anuncio(anuncio):
     precio = anuncio.get("precio_contado")
     if not isinstance(precio, (int, float)) or precio <= 0:
         problemas.append("Precio no válido")
-    if not isinstance(anuncio.get("año"), int):
+
+    anyo = anuncio.get("año")
+    if not isinstance(anyo, int):
         problemas.append("Año no válido")
-    if not isinstance(anuncio.get("km"), int) or anuncio["km"] < 0:
+
+    km = anuncio.get("km")
+    if not isinstance(km, int) or km < 0:
         problemas.append("Kilometraje no válido")
 
-    if anuncio.get("combustible") not in COMBUSTIBLES:
-        problemas.append("Combustible no reconocido: " + str(anuncio.get("combustible")))
-    if anuncio.get("cambio") not in CAMBIOS:
-        problemas.append("Cambio no reconocido: " + str(anuncio.get("cambio")))
-    if anuncio.get("tipo_vendedor") not in TIPOS_VENDEDOR:
+    combustible = anuncio.get("combustible")
+    if combustible not in COMBUSTIBLES:
+        problemas.append("Combustible no reconocido: " + str(combustible))
+
+    cambio = anuncio.get("cambio")
+    if cambio not in CAMBIOS:
+        problemas.append("Cambio no reconocido: " + str(cambio))
+
+    vendedor = anuncio.get("tipo_vendedor")
+    if vendedor not in TIPOS_VENDEDOR:
         problemas.append("Tipo de vendedor no reconocido")
+
     return problemas
