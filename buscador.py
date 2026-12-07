@@ -27,7 +27,7 @@ def pedir_numero(pregunta):
 
 
 def pedir_texto(pregunta):
-    # Pide un texto. Si el usuario no escribe nada, devuelve None (sin filtro)
+    'Pide un texto y si no escriben nada devuelve None'
     respuesta = input(pregunta).strip()
     if respuesta == "":
         return None

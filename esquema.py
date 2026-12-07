@@ -1,4 +1,4 @@
-'FORMATO COMÚN'
+'FORMATO COMÚN EN EL QUE HEMOS DECIDIDO DEJAR LOS DATOS'
 
 from datetime import date
 

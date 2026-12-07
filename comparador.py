@@ -1,8 +1,5 @@
-# Comparador de coches de segunda mano
-# Programa principal: desde un menú se pueden descargar los datos de las webs,
-# crear el catálogo limpio, buscar coches y comparar precios entre webs.
-#
-# Uso:  python comparador.py
+'''Es el programa principal del proyecto (se ejecuta con python3 comparador.py).
+Solo se usa cuando lo ejecutamos en local, cuando sea entre ordenadores usaremos servidor y cliente.'''
 
 import buscador
 import limpieza
@@ -20,8 +17,7 @@ def pedir_opcion():
 
 
 def comparar_precios(catalogo):
-    # Para una marca y un modelo, muestra cuántos coches hay en cada web
-    # y su precio más bajo y medio
+    'Compara el precio de los coches dada una marca y un modelo.'
     marca = buscador.pedir_texto("Marca: ")
     modelo = buscador.pedir_texto("Modelo: ")
 
@@ -59,8 +55,7 @@ def main():
             recoger.recoger()
         elif opcion == "2":
             limpieza.crear_catalogo()
-        elif opcion == "3":
-            # Si todavía no se ha creado el catálogo, avisamos en vez de cerrar el programa
+        elif opcion == "3": 
             try:
                 catalogo = buscador.cargar_catalogo()
             except FileNotFoundError:

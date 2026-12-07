@@ -1,3 +1,5 @@
+'Extractor de datos de la web coches.com'
+
 import json
 
 from bs4 import BeautifulSoup
@@ -61,7 +63,7 @@ def convertir(coche):
     if coche.get("currentProvince"):
         provincia = coche["currentProvince"]["name"]
 
-    return crear_anuncio(
+    anuncio = crear_anuncio(
         fuente=FUENTE,
         id_anuncio=coche["visibleId"],
         url=coche["enlace"],
@@ -74,8 +76,9 @@ def convertir(coche):
         cambio=normalizar_cambio(coche["transmission"]["name"]),
         precio_contado=coche["price"]["amount"],
         provincia=provincia,
-        tipo_vendedor=tipo_vendedor,
-    )
+        tipo_vendedor=tipo_vendedor)
+
+    return anuncio
 
 
 def extraer(max_paginas=1):
@@ -112,7 +115,7 @@ def extraer(max_paginas=1):
             if matricula:
                 anuncios_por_matricula[matricula] = anuncio
             anuncios.append(anuncio)
-            
+
     return anuncios
 
 

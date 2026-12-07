@@ -9,7 +9,7 @@ import requests
 CABECERAS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36",}
 ESPERA = 3
 REINTENTOS = 3
-#Reintentos es para cochescom que a veces tarda mucho y se queda colgando y otras responde en un segundo. 
+# Reintentos es para cochescom que a veces tarda mucho y se queda colgando y otras responde en un segundo. 
 
 
 def descargar(url):
