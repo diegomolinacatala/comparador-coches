@@ -53,6 +53,7 @@ Pendiente para la entrega 4:
 | `cliente.py` | Menú que habla con el servidor por sockets TCP: 1 enviar el catálogo, 2 buscar, 3 comparar, 4 descargar + limpiar + enviar (comprueba antes con `ESTADO` que el servidor responde). `enviar_peticion()` abre una conexión por petición (`connect`, `sendall`, `recibir_mensaje`, `close`, con `settimeout(10)`). Avisa si no puede conectar (`OSError`) o si el servidor responde `ERROR` |
 | `ver_datos.py` | Comprobación: muestra el primer anuncio de cada JSON de `datos/` |
 | `requirements.txt` | requests, beautifulsoup4 y lxml (para el sitemap XML de Flexicar). Los sockets vienen con Python |
+| `presentacion/` | Transparencias de la entrega 4 (`Transparencias_Entregable_4.pptx`, con notas del orador) y `guion.md`: de cada diapositiva, qué pone, la idea que hay detrás, dónde está en el código y posibles preguntas del profesor. Si alguien no entiende una diapositiva, explicársela con este guion y el código |
 | `datos/` | Un JSON por web (se suben a GitHub). `catalogo.json` y `catalogo_servidor.json` se generan y no se suben |
 | `.github/workflows/tests.yml` | En cada push, GitHub instala las librerías y comprueba que ningún `.py` tiene errores de sintaxis |
 
